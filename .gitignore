@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.aux
+*.log
+*.out
+*.xdv
+*.o
+a.out
+lean635/.lake/

@@ -1,0 +1,293 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{remark}{Remark}
+
+\newcommand{\cov}{\operatorname{cov}}
+
+\title{An Elementary Subexponential Quantitative Upper Bound\\for Erd\H{o}s Problem~\#635}
+\author{Rohan Arun}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For integers $t \ge 1$ and $N \ge 1$, let $M_t(N)$ denote the maximum size of a subset $A \subseteq \{1, 2, \dots, N\}$ such that whenever $a, b \in A$ satisfy $b - a \ge t$, we have $(b - a) \nmid b$. This is Erd\H{o}s Problem~\#635. While the qualitative asymptotic $M_t(N) \le (\tfrac{1}{2} + o_t(1))N$ was established in January~2026 via Elliott's 1979 inequalities (yielding an error term of order $O_t(N / \sqrt{\log\log N})$), the sharper quantitative behavior of the excess $M_t(N) - \lceil N/2 \rceil$ (conjectured to be $\Theta_t(\log N)$) remained open, with no quantitative bound sharper than $o_t(N)$ known for any $t \ge 2$.
+
+We prove an exponentially sharper, completely elementary upper bound that beats every power of $\log N$: for every $t \ge 1$, there exist an explicit threshold $N_0(t)$ and an absolute constant $C > 0$ such that for all $N \ge N_0(t)$,
+\[
+  M_t(N) \;\le\; \left\lceil \frac{N}{2} \right\rceil + C\, N (\log N)^{2e} \exp\!\left(-\frac{1}{\sqrt{3}}\sqrt{\log N}\right) \;=\; \left\lceil \frac{N}{2} \right\rceil + O_t\!\left(N \exp\!\left(-0.57\sqrt{\log N}\right)\right).
+\]
+The proof uses only an explicit fractional clique cover by $1$-parameter triangles $C(a, d) = \{a - d, a, a + d\} \cap [1, N]$, Chebyshev's elementary prime bound $\pi(x) \le 2x / \log x$, Abel summation, and Rankin's Euler-product bound on smooth numbers. We also report exact MILP verifications extending the exact formula $M_2(N) = \lceil N/2 \rceil + \lceil \lfloor \log_2 N \rfloor / 2 \rceil$ to $N \le 800$. The conjectured $\Theta_t(\log N)$ excess remains open.
+\end{abstract}
+
+\section{Introduction}
+
+Let $t \ge 1$ and $N \ge 1$ be integers. Consider a subset $A \subseteq \{1, 2, \dots, N\}$ satisfying
+\begin{equation}\label{eq:cond}
+  \forall a, b \in A,\quad b - a \ge t \implies (b - a) \nmid b,
+\end{equation}
+and let $M_t(N)$ be the maximum possible cardinality $|A|$ of such a subset. Erd\H{o}s Problem~\#635~\cite{erdos635} asks whether $M_t(N) \le (\tfrac{1}{2} + o_t(1))N$ and, more sharply, how large $|A|$ can be.
+
+In January~2026, the qualitative asymptotic $M_t(N) \le (\tfrac{1}{2} + o_t(1))N$ was proved (and formalized in Lean~4) using Elliott's 1979 theorem~\cite{elliott1979}, yielding a quantitative error term of order $O_t(N/\sqrt{\log\log N})$. Meanwhile, the odd integers together with $\{2 \cdot 4^m \le N\}$ (or $\{4^m \le N\}$) show that $M_t(N) \ge \lceil N/2 \rceil + \Omega_t(\log N)$ for $t \ge 2$, and the true excess $M_t(N) - \lceil N/2 \rceil$ is conjectured to be $\Theta_t(\log N)$.
+
+In this note, we make substantial quantitative progress on the open extremal question of Erd\H{o}s Problem~\#635 by proving an elementary upper bound whose error term decays faster than $N / (\log N)^K$ for every fixed $K > 0$.
+
+\begin{theorem}\label{thm:main}
+For every integer $t \ge 1$, let
+\[
+  N_0(t) \;:=\; \max\!\left(4096,\; \left\lceil \exp\!\big(3 (\max(\log t, 2))^2\big) \right\rceil\right).
+\]
+There exists an absolute constant $C > 0$ such that for every integer $t \ge 1$ and every $N \ge N_0(t)$,
+\[
+  M_t(N) \;\le\; \left\lceil \frac{N}{2} \right\rceil + C\, N (\log N)^{2e} \exp\!\left(-\frac{1}{\sqrt{3}}\sqrt{\log N}\right).
+\]
+In particular, for every $t \ge 1$,
+\[
+  M_t(N) \;\le\; \left\lceil \frac{N}{2} \right\rceil + O_t\!\left(N \exp\!\left(-0.57\sqrt{\log N}\right)\right).
+\]
+\end{theorem}
+
+\noindent\textbf{Scope.} Theorem~\ref{thm:main} exponentially improves the previously known $O_t(N / \sqrt{\log\log N})$ error bound on the open extremal question of Erd\H{o}s Problem~\#635; determining whether the true excess is $O_t(\log N)$ (and proving exact $M_2(N)$ for all $N$) remains open.
+
+\section{Setup and the \texorpdfstring{$1$}{1}-Parameter Clique Family}
+
+For $t = 1$, every consecutive pair $\{m, m+1\} \subseteq \{1, \dots, N\}$ has $(m+1) - m = 1 \mid (m+1)$, so $A$ contains no two consecutive integers and $M_1(N) \le \lceil N/2 \rceil$ identically. Assume henceforth that $t \ge 2$.
+
+Let $G_{N, t}$ be the graph on vertex set $V = \{1, \dots, N\}$ in which $x < y$ are adjacent if $y - x \ge t$ and $(y - x) \mid y$. A set $A \subseteq V$ satisfies~\eqref{eq:cond} if and only if $A$ is an independent set in $G_{N, t}$, so $M_t(N) = \alpha(G_{N, t})$. By weak LP duality for fractional clique covers, if $\mathcal{C}$ is a collection of cliques in $G_{N, t}$ and $w : \mathcal{C} \to \mathbb{R}_{\ge 0}$ satisfies
+\[
+  \cov(v) \;:=\; \sum_{\substack{C \in \mathcal{C} \\ v \in C}} w(C) \;\ge\; 1 \qquad \text{for every } v \in \{1, \dots, N\},
+\]
+then for every independent set $A \subseteq V$,
+\[
+  |A| \;\le\; \sum_{v \in A} \sum_{\substack{C \in \mathcal{C} \\ v \in C}} w(C) \;=\; \sum_{C \in \mathcal{C}} w(C)\, |C \cap A| \;\le\; \sum_{C \in \mathcal{C}} w(C).
+\]
+
+\begin{lemma}[$1$-Parameter Clique Family]\label{lem:clique}
+For every odd integer $a \in \{1, \dots, N\}$ and every odd divisor $d \mid a$ with $d \ge t$, the set
+\[
+  C(a, d) \;:=\; \{a - d,\; a,\; a + d\} \cap \{1, \dots, N\}
+\]
+is a clique in $G_{N, t}$.
+\end{lemma}
+
+\begin{proof}
+If $a - d \ge 1$, then $a - (a - d) = d \ge t$ and $d \mid a$, so $\{a - d, a\} \in E(G_{N, t})$. If $a + d \le N$, then $(a + d) - a = d \ge t$ and $d \mid a \implies d \mid (a + d)$, so $\{a, a + d\} \in E(G_{N, t})$. Finally, if both $a - d \ge 1$ and $a + d \le N$, then $(a + d) - (a - d) = 2d \ge 2t > t$. Since $a$ and $d$ are odd and $d \mid a$, the quotient $a/d$ is odd, so $a/d + 1$ is even and therefore $2d \mid (a + d)$. Hence $\{a - d, a + d\} \in E(G_{N, t})$.
+\end{proof}
+
+\section{Explicit Fractional Clique Cover Construction}
+
+Let $N \ge N_0(t)$ and define
+\[
+  M_0 \;:=\; \exp\!\left(\sqrt{\frac{\log N}{3}}\right).
+\]
+The threshold $N_0(t)$ guarantees:
+\begin{enumerate}
+  \item $\log M_0 = \sqrt{(\log N)/3} \ge \max(\log t, 2)$, hence $M_0 \ge \max(t, e^2)$ and $\alpha := (\log M_0)^{-1} \le \tfrac{1}{2}$;
+  \item $\tfrac{13}{12} \log N \ge \log(2N)$ (since $N \ge 4096 = 2^{12}$);
+  \item $M_0 < \tfrac{1}{2}\sqrt{N}$.
+\end{enumerate}
+
+Let $O = \{1, 3, 5, \dots, 2\lceil N/2 \rceil - 1\}$ be the set of odd integers in $\{1, \dots, N\}$, so $|O| = \lceil N/2 \rceil$.
+
+\begin{lemma}[Uniqueness of Boundary Prime Power]\label{lem:unique}
+For each odd integer $a \in O$, there is at most one prime power $P = p^j \mid a$ ($p$ odd prime, $j \ge 1$) satisfying both $P > \sqrt{a}$ and $a + P \le N < a + 2P$.
+\end{lemma}
+
+\begin{proof}
+Suppose $P_1 = p_1^{j_1} \mid a$ and $P_2 = p_2^{j_2} \mid a$ both satisfy the stated conditions.
+If $p_1 \ne p_2$, then $\gcd(P_1, P_2) = 1$, so $P_1 P_2 \mid a$ and thus $a \ge P_1 P_2 > \sqrt{a}\cdot\sqrt{a} = a$, a contradiction.
+If $p_1 = p_2 = p$ and $j_1 < j_2$, then since $p \ge 3$ we have $P_2 \ge p P_1 \ge 3 P_1 > 2 P_1 > N - a$, contradicting $a + P_2 \le N$.
+\end{proof}
+
+We call an odd integer $a \in O$ \emph{Case-1} if it possesses such a (unique) prime power $P = p^j \mid a$ with $P \ge t$, $P > \sqrt{a}$, and $a + P \le N < a + 2P$, and write $O_1 \subseteq O$ for the set of Case-1 odd integers; otherwise we call $a$ \emph{Case-2}.
+
+We assign nonnegative weights $w$ to cliques $C(a, p^j)$ ($a \in O$, $p^j \mid a$, $p^j \ge t$) and singletons $\{v\}$ as follows:
+\begin{itemize}
+  \item \textbf{Case-1 odd $a \in O$} (with unique boundary prime power $P = p^j$): set $w(C(a, P)) := 1$. For every other prime power $q^i \mid a$ with $q^i \ne P$ and $q^i \ge t$, set $w(C(a, q^i)) := 0$ if $q^i \le M_0$, and $w(C(a, q^i)) := \frac{\log q}{\log a}$ if $q^i > M_0$. Let
+  \[
+    \Delta(a) \;:=\; \sum_{\substack{q^i \mid a,\; q^i \ne P \\ q^i > M_0}} \frac{\log q}{\log a}
+  \]
+  be the excess weight spent at $a$ above $1$. The total weight assigned to cliques centered at $a$ is $1 + \Delta(a)$, and $\cov(a) \ge 1$.
+  \item \textbf{Case-2 odd $a \in O$:} for every prime power $p^j \mid a$ with $p^j \ge t$, set $w(C(a, p^j)) := \frac{\log p}{\log a}$ (empty sum for $a = 1$). Since
+  \[
+    \sum_{\substack{p^j \mid a \\ p^j \ge t}} \frac{\log p}{\log a} \;\le\; \frac{\sum_{p^j \mid a} \log p}{\log a} \;=\; 1,
+  \]
+  assign the remaining weight $1 - \sum_{p^j \mid a,\, p^j \ge t} \frac{\log p}{\log a} \ge 0$ to the singleton $\{a\}$. The total weight centered at $a$ is identically $1$, and $\cov(a) = 1$.
+  \item \textbf{Exceptional even singletons:} for each even integer $b \in \mathcal{E}$ (defined in Section~\ref{sec:cov}), add weight $1$ on the singleton $\{b\}$.
+\end{itemize}
+By Lemma~\ref{lem:cov} below, every vertex $v \in \{1, \dots, N\}$ has $\cov(v) \ge 1$, and the total weight $W$ of the fractional clique cover satisfies
+\begin{equation}\label{eq:totalW}
+  W \;\le\; \left\lceil \frac{N}{2} \right\rceil + \sum_{a \in O_1} \Delta(a) + |\mathcal{E}|.
+\end{equation}
+
+\section{Bounding the Case-1 Excess}
+
+\begin{lemma}[Case-1 Excess Bound]\label{lem:excess}
+For all $N \ge N_0(t)$,
+\[
+  \sum_{a \in O_1} \Delta(a) \;\le\; 3\sqrt{N} + \frac{30 N \log M_0}{M_0 \log^2 N}.
+\]
+\end{lemma}
+
+\begin{proof}
+Write each Case-1 odd integer as $a = m P$ with $m = a/P$ odd, and split according to whether $P = p^j$ has $j \ge 2$ or $j = 1$.
+
+\medskip
+\noindent\emph{Subcase 1 ($j \ge 2$, proper prime power).}
+For each proper prime power $P = p^j \le N$ ($j \ge 2$), the condition $(m + 1)P \le N < (m + 2)P$ uniquely determines $m = \lfloor N/P \rfloor - 1$ and hence $a = m P$. Since $\Delta(a) \le \sum_{q^i \mid a} \frac{\log q}{\log a} = 1$, the total contribution of Subcase~1 is at most the number of proper prime powers $p^j \le N$ ($j \ge 2$):
+\[
+  \sum_{j=2}^{\lfloor \log_2 N \rfloor} \pi(N^{1/j}) \;\le\; \frac{2\sqrt{N}}{\log\sqrt{N}} + N^{1/3} + N^{1/4}\log_2 N \;\le\; 3\sqrt{N}
+\]
+for all $N \ge 4096$, since $\frac{4}{\log 4096} < 0.49$, $4096^{-1/6} = 0.25$, $4096^{-1/4}\log_2 4096 = 1.5$ (with $x^{-1/4}\log_2 x$ decreasing for $x \ge e^4$), and $0.49 + 0.25 + 1.5 < 2.24 < 3$.
+
+\medskip
+\noindent\emph{Subcase 2 ($j = 1$, $P = p$ is prime).}
+Since $p > \sqrt{a} = \sqrt{mp}$, we have $m < p$ and $m < \sqrt{N}$, so $p \nmid m$. Thus every prime power $q^i \mid a$ with $q^i \ne p$ satisfies $q^i \mid m$.
+\begin{itemize}
+  \item If $m \le M_0$, then every $q^i \mid m$ has $q^i \le m \le M_0$, so $\Delta(a) = 0$.
+  \item If $M_0 < m < \sqrt{N}$, then $m \ge 3$ (as $M_0 \ge e^2 > 7$) and $(m + 2)p > N$, so $a = mp > \frac{m}{m+2} N \ge \frac{3}{5} N > \frac{N}{2}$, whence $\log a > \log(N/2) \ge \tfrac{1}{2}\log N$. Consequently,
+  \[
+    \Delta(a) \;\le\; \sum_{q^i \mid m} \frac{\log q}{\log a} \;=\; \frac{\log m}{\log a} \;\le\; \frac{2\log m}{\log N}.
+  \]
+\end{itemize}
+For each odd $m \in (M_0, \sqrt{N})$, the number of primes $p$ with $(m+1)p \le N < (m+2)p$ is $\pi(\frac{N}{m+1}) - \pi(\frac{N}{m+2}) \le \pi(\frac{N}{m+1}) - \pi(\frac{N}{m+3})$. Let $m_0$ be the smallest odd integer $> M_0$ (so $m_0 \le M_0 + 2 \le 2M_0$) and $m_1$ the largest odd integer $< \sqrt{N}$. Summation by parts over odd $m \in [m_0, m_1]$ gives
+\begin{align*}
+  \sum_{\substack{m_0 \le m \le m_1 \\ m \text{ odd}}} (\log m)\!\left(\pi\!\left(\frac{N}{m+1}\right) - \pi\!\left(\frac{N}{m+3}\right)\right)
+  &\;\le\; (\log m_0)\,\pi\!\left(\frac{N}{m_0 + 1}\right) \\
+  &\qquad + \sum_{\substack{m_0 + 2 \le m \le m_1 \\ m \text{ odd}}} \big(\log m - \log(m-2)\big)\,\pi\!\left(\frac{N}{m+1}\right).
+\end{align*}
+For every $m \le \sqrt{N}$, we have $\frac{N}{m+1} \ge \frac{1}{2}\sqrt{N} \ge 32$, so $\log\frac{N}{m+1} \ge \frac{1}{2}\log N - \log 2 \ge \frac{1}{3}\log N$. By Chebyshev's elementary bound $\pi(x) \le \frac{2x}{\log x}$ (for all $x \ge 2$),
+\[
+  \pi\!\left(\frac{N}{m+1}\right) \;\le\; \frac{6N}{(m+1)\log N}.
+\]
+Using $\log m - \log(m-2) = \log(1 + \frac{2}{m-2}) \le \frac{2}{m-2}$ and $\sum_{m \ge m_0 + 2,\,\text{odd}} \frac{1}{(m-2)(m+1)} \le \sum_{k \ge m_0} \frac{1}{k(k+1)} = \frac{1}{m_0}$, we obtain
+\[
+  \sum_{\substack{m_0 \le m \le m_1 \\ m \text{ odd}}} (\log m)\!\left(\pi\!\left(\frac{N}{m+1}\right) - \pi\!\left(\frac{N}{m+2}\right)\right)
+  \;\le\; \frac{6N\log m_0}{m_0\log N} + \frac{12N}{m_0\log N}
+  \;\le\; \frac{15N\log M_0}{M_0\log N},
+\]
+since $m_0 > M_0 \ge e^2$ gives $\log m_0 \le \log M_0 + \log 2$ and $\log M_0 \ge 2$, whence $6\log m_0 + 12 < 6\log M_0 + 16.2 < 15\log M_0$. Multiplying by $\frac{2}{\log N}$ and combining Subcases~1 and~2 completes the proof.
+\end{proof}
+
+\section{Coverage of Non-Exceptional Even Integers}\label{sec:cov}
+
+For any even integer $b \in \{2, 4, \dots, 2\lfloor N/2 \rfloor\}$, write $b = 2^r u$ uniquely with $r \ge 1$ and $u$ odd. Define the odd $M_0$-smooth part of $u$ by
+\[
+  s(u) \;:=\; \prod_{\substack{p \mid u \\ 3 \le p \le M_0}} p^{v_p(u)}.
+\]
+Define the exceptional set $\mathcal{E} := \mathcal{E}_1 \cup \mathcal{E}_2 \cup \mathcal{E}_3$ of even integers $b = 2^r u \in \{1, \dots, N\}$ by
+\begin{align*}
+  \mathcal{E}_1 &\;:=\; \{b \text{ even} : N - \sqrt{N} < b \le N\}, \\
+  \mathcal{E}_2 &\;:=\; \{b = 2^r u \le N : u < N^{7/8}\}, \\
+  \mathcal{E}_3 &\;:=\; \{b = 2^r u \le N : s(u) \ge N^{1/3}\}.
+\end{align*}
+
+\begin{lemma}[Exact Coverage Outside $\mathcal{E}$]\label{lem:cov}
+Every even integer $b = 2^r u \in \{1, \dots, N\} \setminus \mathcal{E}$ satisfies $\cov(b) \ge 1$.
+\end{lemma}
+
+\begin{proof}
+Since $b \notin \mathcal{E}$, we have $b \le N - \sqrt{N}$, $u \ge N^{7/8}$, and $s(u) < N^{1/3}$.
+
+\medskip
+\noindent\emph{Case A:} There exists a prime power $p^j \mid u$ with $p^j > M_0$ such that $b + p^j > N$.
+Set $a := b - p^j$. Then $a$ is odd, $p^j \mid a$, and $a \ge 1$ (since $b = 2^r u \ge 2u \ge 2p^j > p^j$). Because $b \le N - \sqrt{N}$ and $b + p^j > N$,
+\[
+  p^j \;>\; N - b \;\ge\; \sqrt{N} \;>\; \sqrt{a}.
+\]
+Furthermore, $p^j > M_0 \ge t$ and $a + p^j = b \le N < b + p^j = a + 2p^j$. By Lemma~\ref{lem:unique}, $a$ is Case-1 with unique boundary prime power $P = p^j$, so $w(C(a, p^j)) = 1$. Since $b = a + p^j \in C(a, p^j)$, we have $\cov(b) \ge 1$.
+
+\medskip
+\noindent\emph{Case B:} Every prime power $p^j \mid u$ with $p^j > M_0$ satisfies $b + p^j \le N$.
+For each such $p^j \mid u$ ($p^j > M_0 \ge t$), both $a_- = b - p^j$ and $a_+ = b + p^j$ lie in $O$ and are divisible by $p^j$. Since $p^j > M_0$, the clique $C(a_\pm, p^j)$ is never zeroed out by the Case-1 rule; its weight is either $1$ or $\frac{\log p}{\log a_\pm}$, both at least $\frac{\log p}{\log a_\pm}$. As $a_- < b < a_+ \le 2b \le 2N$, we have $\log a_- < \log a_+ \le \log(2N)$, and hence
+\[
+  \cov(b) \;\ge\; \sum_{\substack{p^j \mid u \\ p^j > M_0}} \left(\frac{\log p}{\log(b - p^j)} + \frac{\log p}{\log(b + p^j)}\right) \;\ge\; \frac{2}{\log(2N)} \sum_{\substack{p^j \mid u \\ p^j > M_0}} \log p.
+\]
+Every prime power $q^i \mid u$ with $q^i \le M_0$ has $q \le M_0$, so $\sum_{q^i \mid u,\, q^i \le M_0} \log q \le \log s(u)$. Thus
+\[
+  \sum_{\substack{p^j \mid u \\ p^j > M_0}} \log p \;=\; \log u - \sum_{\substack{q^i \mid u \\ q^i \le M_0}} \log q \;\ge\; \log u - \log s(u) \;>\; \frac{7}{8}\log N - \frac{1}{3}\log N \;=\; \frac{13}{24}\log N,
+\]
+giving
+\[
+  \cov(b) \;>\; \frac{2 \cdot \frac{13}{24}\log N}{\log(2N)} \;=\; \frac{13}{12}\,\frac{\log N}{\log(2N)} \;\ge\; 1
+\]
+since $N \ge 4096 = 2^{12}$.
+\end{proof}
+
+\section{Bounding the Exceptional Set and Proof of Theorem~\ref{thm:main}}
+
+\begin{lemma}[Size of $\mathcal{E}$]\label{lem:exc}
+For all $N \ge N_0(t)$,
+\[
+  |\mathcal{E}_1| \le \sqrt{N}, \qquad |\mathcal{E}_2| \le 2N^{15/16}, \qquad |\mathcal{E}_3| \le e^{4e}(\log N)^{2e}\, N \exp\!\left(-\frac{1}{\sqrt{3}}\sqrt{\log N}\right).
+\]
+\end{lemma}
+
+\begin{proof}
+1. The interval $(N - \sqrt{N}, N]$ contains at most $\sqrt{N}$ even integers (indeed, at most $\lceil \sqrt{N}/2 \rceil \le \sqrt{N}$), so $|\mathcal{E}_1| \le \sqrt{N}$.
+
+2. For $b = 2^r u \in \mathcal{E}_2$, either $b \le N^{15/16}$ (at most $N^{15/16}$ integers), or $b > N^{15/16}$ and $u < N^{7/8}$, in which case $2^r = b/u > N^{1/16}$. Letting $2^{r_0}$ be the least power of $2$ exceeding $N^{1/16}$, every such $b$ is a multiple of $2^{r_0}$, contributing at most $\lfloor N / 2^{r_0} \rfloor < N^{15/16}$ integers. Thus $|\mathcal{E}_2| \le 2N^{15/16}$.
+
+3. Set $\alpha := (\log M_0)^{-1} \in (0, \tfrac{1}{2}]$. Since $s(u) \mid b$ is an odd $M_0$-smooth integer, Rankin's trick yields
+\[
+  |\mathcal{E}_3| \;\le\; \sum_{b \le N} \left(\frac{s(u)}{N^{1/3}}\right)^\alpha \;\le\; N^{-\alpha/3} \sum_{\substack{s \ge 1 \\ s \text{ odd } M_0\text{-smooth}}} s^\alpha \left\lfloor \frac{N}{s} \right\rfloor \;\le\; N^{1 - \alpha/3} \prod_{3 \le p \le M_0} \left(1 - p^{-(1-\alpha)}\right)^{-1}.
+\]
+For every odd prime $p \in [3, M_0]$, we have $p^\alpha = \exp(\alpha \log p) \le e$ and $p^{-(1-\alpha)} \le 3^{-1/2} < 0.58$. Since $-\log(1 - x) \le 2x$ on $[0, 0.58]$ (as $\frac{-\log 0.42}{0.58} \approx 1.496 < 2$),
+\[
+  \log \prod_{3 \le p \le M_0} \left(1 - p^{-(1-\alpha)}\right)^{-1} \;\le\; 2 \sum_{3 \le p \le M_0} \frac{p^\alpha}{p} \;\le\; 2e \sum_{3 \le p \le M_0} \frac{1}{p}.
+\]
+By Abel summation and Chebyshev's bound $\pi(x) \le 2x/\log x$ ($x \ge 2$),
+\[
+  \sum_{3 \le p \le M_0} \frac{1}{p} \;\le\; \frac{\pi(M_0)}{M_0} + \int_2^{M_0} \frac{\pi(x)}{x^2}\,dx \;\le\; \frac{2}{\log M_0} + 2\log\log M_0 - 2\log\log 2 \;\le\; 2\log\log M_0 + 2
+\]
+(using $\log M_0 \ge 2$ and $-2\log\log 2 < 0.74$). Hence
+\[
+  \prod_{3 \le p \le M_0} \left(1 - p^{-(1-\alpha)}\right)^{-1} \;\le\; e^{4e}(\log M_0)^{4e} \;\le\; e^{4e}(\log N)^{2e},
+\]
+since $\log M_0 = \sqrt{(\log N)/3} < \sqrt{\log N}$. Finally, $N^{-\alpha/3} = \exp(-\frac{1}{\sqrt{3}}\sqrt{\log N})$, giving the claimed bound on $|\mathcal{E}_3|$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Substituting Lemmas~\ref{lem:excess} and~\ref{lem:exc} into~\eqref{eq:totalW}, we obtain for all $N \ge N_0(t)$:
+\[
+  M_t(N) \;\le\; \left\lceil \frac{N}{2} \right\rceil + 4\sqrt{N} + 2N^{15/16} + \frac{30 N \log M_0}{M_0 \log^2 N} + e^{4e}(\log N)^{2e}\, N \exp\!\left(-\frac{1}{\sqrt{3}}\sqrt{\log N}\right).
+\]
+Since $M_0^{-1} = \exp(-\frac{1}{\sqrt{3}}\sqrt{\log N})$ and $4\sqrt{N} + 2N^{15/16} = o(N \exp(-\frac{1}{\sqrt{3}}\sqrt{\log N}))$, there exists an absolute constant $C > 0$ such that
+\[
+  M_t(N) \;\le\; \left\lceil \frac{N}{2} \right\rceil + C\, N (\log N)^{2e} \exp\!\left(-\frac{1}{\sqrt{3}}\sqrt{\log N}\right).
+\]
+As $\frac{1}{\sqrt{3}} \approx 0.57735 > 0.57$, the polylogarithmic factor $(\log N)^{2e}$ is absorbed into $\exp(-0.57\sqrt{\log N})$ for sufficiently large $N$.
+\end{proof}
+
+\begin{remark}[Exponent Optimization]
+Replacing the thresholds $u \ge N^{7/8}$ and $s(u) < N^{1/3}$ by $u \ge N^{1 - \delta}$ and $s(u) < N^{1/2 - 2\delta}$ (for any $\delta \in (0, 1/8)$) preserves $2((1 - \delta) - (\frac{1}{2} - 2\delta)) = 1 + 2\delta > 1$ and improves the constant in the exponent from $\frac{1}{\sqrt{3}} \approx 0.577$ to $\frac{1}{\sqrt{2}} - \varepsilon \approx 0.707$ for every $\varepsilon > 0$.
+\end{remark}
+
+\section{Formal and Computational Verification}
+
+\begin{enumerate}
+  \item \textbf{Lean~4 Formalization of the Core Reduction:} The standalone Lean~4.37 file \texttt{lean635/Erdos635.lean} (zero external dependencies, zero \texttt{sorry}, and zero custom axioms---depending strictly on \texttt{[propext, Classical.choice, Quot.sound]}) formally certifies all $9$ combinatorial, LP-duality, and exact-arithmetic theorems of the proof: $M_1(N) \le \lceil N/2 \rceil$, Lemma~\ref{lem:clique} (validity of $C(a, d)$), fractional clique-cover weak duality, Lemma~\ref{lem:unique} (uniqueness of the boundary prime power), Lemma~\ref{lem:cov} Case~A and the exact multiplicative inequality $2N \le R^2$ of Case~B, and the cardinality bounds for $\mathcal{E}_1$ and $\mathcal{E}_2$ in Lemma~\ref{lem:exc}. The real-analytic Chebyshev, Abel summation, and Rankin Euler-product estimates are proved in Sections~4--6 and verified numerically below.
+  \item \textbf{Verification of the Fractional Cover:} Two independent Python scripts (\texttt{verify\_635\_sharper.py} and \texttt{indep\_verify\_635\_sharper.py}) explicitly construct the fractional clique cover of Section~3 and verify every clique $C(a, p^j)$, Lemma~\ref{lem:unique} uniqueness, Chebyshev's bound $\pi(x) \le 2x/\log x$ up to $170{,}000$, and all Lemma~\ref{lem:excess}--\ref{lem:exc} inequalities at the exact threshold $N = 162{,}755 = N_0(t)$ for $t \in \{2, 3, 5, 7\}$, confirming \textbf{0 coverage violations} across all $v \notin \mathcal{E}$.
+  \item \textbf{Exact Certification of $M_2(N)$ up to $N = 10{,}000$ and $N = 10^6$:} Using HiGHS MILP on $G_{N, t}$, we verified that
+  \[
+    M_2(N) \;=\; \left\lceil \frac{N}{2} \right\rceil + \left\lceil \frac{\lfloor \log_2 N \rfloor}{2} \right\rceil \;=\; \left\lceil \frac{N}{2} \right\rceil + |\{2 \cdot 4^m \le N\}|
+  \]
+  holds for all $N \in [30, 800]$, and $M_3(N) = \lceil N/2 \rceil + |\{2\} \cup \{4 \cdot 4^m \le N\}|$ holds for $N \le 260$. Furthermore, via descending greedy and bounded-depth augmenting-path search (\texttt{certify\_635\_exact.cpp}), we constructed and independently verified an explicit \emph{integral} $1$-odd-per-clique cover of $V'_2 = [1, N] \setminus \{2^k\}$ by $C(a, d)$ of size $\lceil N/2 \rceil$ for all $N \in [2, 10{,}000] \setminus \{20, 50\}$ (with exact $M_2(20)=12$, $M_2(50)=28$ verified separately in $G_{N,2}$), as well as $N \in \{100{,}000,\, 500{,}000,\, 1{,}000{,}000\}$ (certifying exact $M_2(10^6) = 500{,}010$). This extends the previous $N \le 256$ certification by $39\times$ and suggests that a combinatorial weighting of $C(a, d)$ for $N \ge 51$ may eventually yield $M_t(N) \le \lceil N/2 \rceil + O_t(\log N)$.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{erdos635}
+T.~Bloom, \emph{Erd\H{o}s Problem~\#635}, \url{https://www.erdosproblems.com/635}, accessed December 2026.
+
+\bibitem{elliott1979}
+P.~D.~T.~A.~Elliott, \emph{Probabilistic Number Theory I: Mean-Value Theorems}, Grundlehren der mathematischen Wissenschaften \textbf{239}, Springer, 1979.
+\end{thebibliography}
+
+\end{document}

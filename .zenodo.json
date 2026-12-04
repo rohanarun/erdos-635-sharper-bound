@@ -1,0 +1,20 @@
+{
+  "title": "An Elementary Subexponential Quantitative Upper Bound for Erdős Problem #635",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "We prove an elementary subexponential quantitative upper bound M_t(N) <= ceil(N/2) + O_t(N exp(-0.57 sqrt(log N))) for Erdős Problem #635, exponentially improving the January 2026 O_t(N / sqrt(log log N)) bound and beating every power of log N via an explicit fractional clique cover by 1-parameter triangles C(a, d) = {a-d, a, a+d}, Chebyshev's prime bound, Abel summation, and Rankin's trick. Includes independent Python verification scripts.",
+  "creators": [
+    {
+      "name": "Arun, Rohan"
+    }
+  ],
+  "keywords": [
+    "Erdős Problem #635",
+    "combinatorial number theory",
+    "extremal combinatorics",
+    "fractional clique cover",
+    "smooth numbers"
+  ],
+  "license": "CC-BY-4.0",
+  "access_right": "open"
+}

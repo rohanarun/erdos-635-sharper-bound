@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+title: "An Elementary Subexponential Quantitative Upper Bound for Erdős Problem #635"
+message: "If you use this work, please cite it using the metadata below."
+type: article
+authors:
+  - family-names: Arun
+    given-names: Rohan
+date-released: "2026-12-03"
+version: "1.0.0"
+keywords:
+  - Erdős Problem #635
+  - combinatorial number theory
+  - fractional clique cover
+  - smooth numbers
+  - Rankin's trick
+license: CC-BY-4.0
